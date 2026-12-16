@@ -9,8 +9,8 @@ cat > "$out/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>MacPairWatch</string>
 <key>CFBundleIdentifier</key><string>local.macpairwatch.monitor</string>
 <key>CFBundleName</key><string>MacPairWatch</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.1.1</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><true/>
 </dict></plist>

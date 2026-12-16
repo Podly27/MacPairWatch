@@ -31,12 +31,16 @@ struct Snapshot: Codable {
 }
 func scan() throws -> Snapshot {
     var apps = [Entry]()
+    var seen = Set<String>()
     func visit(_ root: URL, _ depth: Int) throws {
         for url in try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:nil,options:.skipsHiddenFiles) {
             if url.pathExtension.lowercased() == "app" {
-                let name = url.deletingPathExtension().lastPathComponent
+                guard seen.insert(url.resolvingSymlinksInPath().path).inserted else { continue }
+                let filename = url.deletingPathExtension().lastPathComponent
+                let wrapped = NSDictionary(contentsOf:url.appendingPathComponent("WrappedBundle/Info.plist"))
+                let name = wrapped?["CFBundleDisplayName"] as? String ?? wrapped?["CFBundleName"] as? String ?? filename
                 if name.hasPrefix("Uninstall ") { continue }
-                let plist = NSDictionary(contentsOf:url.appendingPathComponent("Contents/Info.plist"))
+                let plist = wrapped ?? NSDictionary(contentsOf:url.appendingPathComponent("Contents/Info.plist"))
                 apps.append(Entry(name:name, version:plist?["CFBundleShortVersionString"] as? String ?? "?",
                                   id:plist?["CFBundleIdentifier"] as? String ?? "bezID:"+url.lastPathComponent))
             } else if depth > 0, let v = try? url.resourceValues(forKeys:[.isDirectoryKey,.isSymbolicLinkKey]), v.isDirectory == true, v.isSymbolicLink != true {

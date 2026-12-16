@@ -1,6 +1,10 @@
-# MacPairWatch 1.1
+# MacPairWatch 1.1.1
 
 Český monitor aplikací pro dvojici Maců se společným iCloud Drivem. Funguje i na dvou počítačích se stejným čipem. V horní liště a v přehledu používá místní název hostitele (LocalHostName). Při shodě názvů v přehledu přidá (A) a (B).
+
+## Změny ve verzi 1.1.1
+
+Monitor rozpoznává název, verzi a identifikátor aplikací pro iPhone a iPad prostřednictvím WrappedBundle. Symbolické odkazy na stejnou aplikaci započítá jen jednou. Dvě samostatné kopie se stejným identifikátorem dál zobrazí jako duplicitu.
 
 ## Instalace a aktualizace
 
