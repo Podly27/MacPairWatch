@@ -86,14 +86,36 @@ func journalTests()throws{
 let defaultLog=home.appendingPathComponent("Library/Application Support/KAPlog/logbook.sqlite")
 let journalState=storage.appendingPathComponent("KAPLog/revision.json")
 let pendingLog=storage.appendingPathComponent("KAPLog/peer.json")
+func configuredLog()throws->URL {
+    let dir=defaultLog.deletingLastPathComponent()
+    let config=dir.appendingPathComponent("config.json")
+    var url=defaultLog
+    if fm.fileExists(atPath:config.path){
+        guard let dict=try JSONSerialization.jsonObject(with:Data(contentsOf:config)) as? [String:Any] else{throw Problem("Nečitelná konfigurace KAPLogu.")}
+        if let value=dict["logBookDbPath"],!(value is NSNull) {
+            guard let text=value as? String else{throw Problem("Neplatná cesta deníku.")}
+            if !text.isEmpty {
+                let expanded=(text as NSString).expandingTildeInPath
+                if expanded.hasPrefix("/") {url=URL(fileURLWithPath:expanded)}
+                else if !expanded.contains("/") {url=dir.appendingPathComponent(expanded)}
+                else {throw Problem("Relativní cesta s podsložkami vyžaduje kontrolu.")}
+            }
+        }
+    }
+    let final=url.standardizedFileURL
+    guard final.path.hasPrefix(home.path+"/"),final.pathExtension.lowercased()=="sqlite",
+          final.resolvingSymlinksInPath().path==final.path,
+          !final.path.hasPrefix(storage.path+"/"),
+          !final.path.hasPrefix(home.appendingPathComponent("Library/Mobile Documents").path+"/"),
+          !final.path.hasPrefix(home.appendingPathComponent("Library/CloudStorage").path+"/"),
+          !final.lastPathComponent.lowercased().hasPrefix("callloc") else {
+        throw Problem("Zdroj není místní deník v domovské složce. Zkontroluj cestu v KAPLogu.")
+    }
+    return final
+}
 func matchesConfig(_ url:URL)->Bool{
-    guard url.standardizedFileURL==defaultLog.standardizedFileURL,
-        url.resolvingSymlinksInPath()==url.standardizedFileURL else{return false}
-    let cfg=url.deletingLastPathComponent().appendingPathComponent("config.json")
-    guard fm.fileExists(atPath:cfg.path) else{return true}
-    guard let bytes=try? Data(contentsOf:cfg),let dict=try? JSONSerialization.jsonObject(with:bytes) as? [String:Any] else{return false}
-    let selected=dict["logBookDbPath"] as? String ?? ""
-    return selected.isEmpty || selected==url.path
+    guard let configured=try? configuredLog() else{return false}
+    return url.standardizedFileURL.path==configured.path
 }
 func rememberJournal(_ content:Data)throws->LogRevision{
     let hash=digest(content)

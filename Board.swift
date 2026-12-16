@@ -244,7 +244,7 @@ final class Dashboard:ObservableObject {
             "Vyber vlastní export. Interní nastavení aplikace se nepřenáší."
         ]
         picker.message=hints[i]
-        if i==0 {picker.directoryURL=home.appendingPathComponent("Library/Application Support/KAPlog")}
+        if i==0 {picker.directoryURL=((try? configuredLog()) ?? defaultLog).deletingLastPathComponent()}
         if picker.runModal() == .OK,let url=picker.url{
             guard !url.path.hasPrefix(cloud.path+"/"), !url.path.hasPrefix(storage.path+"/"),
                   !["config.json","pair.key"].contains(url.lastPathComponent), !url.lastPathComponent.hasSuffix("-wal"), !url.lastPathComponent.hasSuffix("-shm") else {
@@ -329,7 +329,7 @@ struct Board:View {
             HStack{
                 Toggle("KAPLog – po zavření převzít navazující verzi",isOn:Binding(get:{m.autoKAP},set:{ on in
                     m.autoKAP=on;prefs.set(on,forKey:"autoKAP");m.sentLAN[0]=nil;m.journalMessage="";m.refresh()
-                })).disabled(m.paths["0"] != defaultLog.path || !m.enabled.contains("0"))
+                })).disabled(m.paths["0"] != (try? configuredLog())?.path || !m.enabled.contains("0"))
                 Text(m.journalMessage).font(.caption).foregroundStyle(.secondary)
             }
             Text("Zapni na obou Macích. Vybraný soubor (do 25 MB) se odesílá při změně. Bez souboru pouze přijímáš. Automatické převzetí KAPLogu vyžaduje stejnou výchozí kopii. Při konfliktu se nepřepisuje.").foregroundStyle(.secondary)

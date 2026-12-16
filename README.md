@@ -1,4 +1,4 @@
-# MacPairWatch 2.1
+# MacPairWatch 2.1.1
 
 Monitor aplikací a přenos vybraných dat mezi dvěma Macy s macOS 13 nebo novějším. Oba Macy potřebují při prvním spuštění stejný soukromý iCloud Drive. Názvy se přebírají z LocalHostName. Aktualizace zachová písmena A a B nezávisle na jménu i typu procesoru.
 
@@ -23,7 +23,7 @@ Příchozí soubory jsou v ~/Library/Application Support/MacPairWatch/Příchoz�
 
 ## KAPLog
 
-Automatické převzetí je volitelné. Na obou počítačích vyberte výchozí logbook.sqlite ve složce ~/Library/Application Support/KAPlog, začněte ze stejné ověřené kopie a zaškrtněte přebírání po zavření. Nezapínejte současnou synchronizaci stejné databáze v jiném nástroji. Před střídáním Maců ukončete KAPLog, nechte běžet oba monitory a počkejte na zprávu „Deníky se shodují“. „Přijetí potvrzeno“ znamená uložení přeneseného souboru, nikoli jeho převzetí živou aplikací.
+Automatické převzetí je volitelné. Na každém Macu vyberte místní soubor SQLite nastavený v KAPLogu. Názvy se mohou lišit, například logbook.sqlite a logbook2.sqlite. Začněte ze stejné ověřené kopie a zaškrtněte přebírání po zavření. Monitor při každé kontrole ověřuje cestu podle logBookDbPath v ~/Library/Application Support/KAPlog/config.json. Pokud se cesta změní, vyberte soubor znovu a ověřte společnou historii. Nezapínejte současnou synchronizaci stejné databáze v jiném nástroji. Před střídáním Maců ukončete KAPLog, nechte běžet oba monitory a počkejte na zprávu „Deníky se shodují“. „Přijetí potvrzeno“ znamená uložení přeneseného souboru, nikoli jeho převzetí živou aplikací.
 
 Automaticky se přebírá celý ověřený soubor pouze při navazující historii, stejném schématu a zavřeném deníku bez pomocných souborů SQLite. Před výměnou se zálohuje místní soubor v ~/Library/Application Support/MacPairWatch/KAPLog/Zálohy. Při souběžných úpravách se nic neslučuje. Místní kopii najdete v zálohách a druhou v Příchozí/KAPLog. Historie navazujících revizí má limit 128 změn. I změna metadat SQLite může být vyhodnocena jako rozdíl. Při konfliktu obě kopie porovnejte v KAPLogu mimo aktivní deník.
 

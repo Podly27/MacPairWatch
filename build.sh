@@ -9,8 +9,8 @@ cat > "$out/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>MacPairWatch</string>
 <key>CFBundleIdentifier</key><string>local.macpairwatch.monitor</string>
 <key>CFBundleName</key><string>MacPairWatch</string>
-<key>CFBundleShortVersionString</key><string>2.1</string>
-<key>CFBundleVersion</key><string>7</string>
+<key>CFBundleShortVersionString</key><string>2.1.1</string>
+<key>CFBundleVersion</key><string>8</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSLocalNetworkUsageDescription</key><string>Vyhledání spárovaného Macu a přímý přenos vybraných dat.</string>
 <key>NSBonjourServices</key><array><string>_macpairwatch._tcp</string><string>_macpairwatch._udp</string></array>

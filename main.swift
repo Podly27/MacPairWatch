@@ -110,6 +110,13 @@ func report() throws -> String {
     let (left,right) = labels(a,b)
     return warning+left+"    "+stamp(a)+"\n"+right+"    "+stamp(b)+"\n"+(lines.isEmpty ? "Verze a seznamy se shodují." : lines.joined(separator:"\n"))
 }
+if CommandLine.arguments.contains("--journal-path") {
+    do { let url=try configuredLog()
+        guard closedJournal(url) else {throw Problem("Zavři KAPLog a zkontroluj WAL.")}
+        print(url.path)
+    } catch { fputs("\(error)\n",stderr);exit(1) }
+    exit(0)
+}
 if CommandLine.arguments.contains("--test") {
     let s = Snapshot(date:Date(),apps:[Entry(name:"A",version:"1",id:"a")])
     let t = Snapshot(date:Date(),apps:[Entry(name:"A",version:"2",id:"a"),Entry(name:"B",version:"1",id:"b")])
