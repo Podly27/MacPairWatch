@@ -3,14 +3,14 @@ set -eu
 cd "${0:A:h}"
 out=build/MacPairWatch.app
 mkdir -p "$out/Contents/MacOS"
-swiftc -swift-version 5 -target arm64-apple-macos13.0 -module-cache-path "$PWD/build/cache" main.swift -o "$out/Contents/MacOS/MacPairWatch"
+swiftc -swift-version 5 -target "$(uname -m)-apple-macos13.0" -module-cache-path "$PWD/build/cache" main.swift -o "$out/Contents/MacOS/MacPairWatch"
 cat > "$out/Contents/Info.plist" <<'PLIST'
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>MacPairWatch</string>
 <key>CFBundleIdentifier</key><string>local.macpairwatch.monitor</string>
 <key>CFBundleName</key><string>MacPairWatch</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><true/>
 </dict></plist>

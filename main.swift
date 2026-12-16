@@ -1,10 +1,22 @@
 import Cocoa
+import SystemConfiguration
 let fm = FileManager.default
 let home = fm.homeDirectoryForCurrentUser
 let cloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs/MacBook Sync")
-let role = CommandLine.arguments.dropFirst().first ?? UserDefaults.standard.string(forKey:"role") ?? ""
-let valid = ["M3","M5"].contains(role)
-let other = role == "M5" ? "M3" : "M5"
+func slot(_ value:String) -> String {
+    switch value {
+    case "M5","A": return "A"
+    case "M3","B": return "B"
+    default: return ""
+    }
+}
+let role = slot(CommandLine.arguments.dropFirst().first ?? UserDefaults.standard.string(forKey:"role") ?? "")
+let valid = !role.isEmpty
+let other = role == "A" ? "B" : "A"
+let legacy = other == "A" ? "M5" : "M3"
+func localName() -> String {
+    (SCDynamicStoreCopyLocalHostName(nil) as String?) ?? ProcessInfo.processInfo.hostName
+}
 struct Entry: Codable {
     let name, version, id: String
     var key: String {
@@ -15,6 +27,7 @@ struct Entry: Codable {
 struct Snapshot: Codable {
     let date: Date
     let apps: [Entry]
+    var host: String? = nil
 }
 func scan() throws -> Snapshot {
     var apps = [Entry]()
@@ -34,14 +47,14 @@ func scan() throws -> Snapshot {
     try visit(URL(fileURLWithPath:"/Applications"),1)
     let local = home.appendingPathComponent("Applications")
     if fm.fileExists(atPath:local.path) { try visit(local,1) }
-    return Snapshot(date:Date(),apps:apps)
+    return Snapshot(date:Date(),apps:apps,host:localName())
 }
 func file(_ r:String) -> URL { cloud.appendingPathComponent("Watch-"+r+".json") }
 func peer() throws -> Snapshot {
-    if fm.fileExists(atPath:file(other).path) {
-        return try JSONDecoder().decode(Snapshot.self,from:Data(contentsOf:file(other)))
+    for key in [other,legacy] where fm.fileExists(atPath:file(key).path) {
+        return try JSONDecoder().decode(Snapshot.self,from:Data(contentsOf:file(key)))
     }
-    let old = cloud.appendingPathComponent(other+".tsv")
+    let old = cloud.appendingPathComponent(legacy+".tsv")
     let rows = try String(contentsOf:old,encoding:.utf8).components(separatedBy:.newlines).dropFirst()
     let entries = rows.compactMap { row -> Entry? in
         let c = row.components(separatedBy:"\t")
@@ -50,7 +63,12 @@ func peer() throws -> Snapshot {
     guard !entries.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
     return Snapshot(date:try old.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate ?? .distantPast,apps:entries)
 }
+func labels(_ a:Snapshot,_ b:Snapshot) -> (String,String) {
+    let x = a.host ?? "Mac A", y = b.host ?? "Mac B"
+    return x == y ? (x+" (A)",y+" (B)") : (x,y)
+}
 func compare(_ first:Snapshot,_ second:Snapshot) -> [String] {
+    let (left,right) = labels(first,second)
     let a = Dictionary(grouping:first.apps,by:{$0.key})
     let b = Dictionary(grouping:second.apps,by:{$0.key})
     var groups = [[String]](repeating:[],count:4)
@@ -64,7 +82,7 @@ func compare(_ first:Snapshot,_ second:Snapshot) -> [String] {
         if x.count > 1 || y.count > 1 || versions(x+y).contains("?") { groups[3].append(n+"   ("+String(x.count)+" / "+String(y.count)+")") }
     }
     var lines = [String]()
-    for (i,title) in ["Chybí na M3","Chybí na M5","Verze    M5 → M3","Duplicita nebo neznámá verze"].enumerated() where !groups[i].isEmpty {
+    for (i,title) in ["Chybí na "+right,"Chybí na "+left,"Verze    "+left+" → "+right,"Duplicita nebo neznámá verze"].enumerated() where !groups[i].isEmpty {
         lines += ["\n"+title+"  ·  "+String(groups[i].count)] + groups[i].sorted().map{"    "+$0}
     }
     return lines
@@ -80,16 +98,25 @@ func report() throws -> String {
     do { try data.write(to:file(role),options:.atomic) }
     catch { warning = "Zápis na iCloud selhal. Kopie je uložená lokálně.\n" }
     let p = try peer()
-    let (a,b) = role == "M5" ? (s,p) : (p,s)
+    let (a,b) = role == "A" ? (s,p) : (p,s)
     func stamp(_ t:Snapshot) -> String { "\(t.apps.count) položek  ·  "+DateFormatter.localizedString(from:t.date,dateStyle:.short,timeStyle:.short) }
     if Date().timeIntervalSince(p.date)>3600 { warning += "Pozor, inventura druhého Macu je starší než hodinu.\n" }
     let lines = compare(a,b)
-    return warning+"M5    "+stamp(a)+"\nM3    "+stamp(b)+"\n"+(lines.isEmpty ? "Verze a seznamy se shodují." : lines.joined(separator:"\n"))
+    let (left,right) = labels(a,b)
+    return warning+left+"    "+stamp(a)+"\n"+right+"    "+stamp(b)+"\n"+(lines.isEmpty ? "Verze a seznamy se shodují." : lines.joined(separator:"\n"))
 }
 if CommandLine.arguments.contains("--test") {
     let s = Snapshot(date:Date(),apps:[Entry(name:"A",version:"1",id:"a")])
     let t = Snapshot(date:Date(),apps:[Entry(name:"A",version:"2",id:"a"),Entry(name:"B",version:"1",id:"b")])
-    precondition(compare(s,s).isEmpty && compare(s,t).count == 4 && compare(t,s).first!.contains("M3"))
+    precondition(compare(s,s).isEmpty && compare(s,t).count == 4 && compare(t,s).first!.contains("Mac B"))
+    var x = s, y = t
+    x.host = "Office"; y.host = "Office"
+    precondition(labels(x,y) == ("Office (A)","Office (B)"))
+    y.host = "Travel"
+    precondition(compare(x,y).joined().contains("Office → Travel"))
+    precondition(slot("M5") == "A" && slot("M3") == "B" && slot("unknown").isEmpty)
+    let old = try JSONDecoder().decode(Snapshot.self,from:Data(#"{"date":0,"apps":[]}"#.utf8))
+    precondition(old.host == nil)
     print("OK"); exit(0)
 }
 if valid { UserDefaults.standard.set(role,forKey:"role") }
@@ -100,10 +127,10 @@ final class Monitor:NSObject,NSApplicationDelegate {
     let view = NSTextView()
     var busy = false
     func applicationDidFinishLaunching(_ note:Notification) {
-        item.button?.title = "⇄ "+role
+        item.button?.title = "⇄ "+String(localName().prefix(18))
         item.button?.target = self
         item.button?.action = #selector(show)
-        panel.title = "MacPairWatch  ·  "+role
+        panel.title = "MacPairWatch  ·  "+localName()
         panel.isReleasedWhenClosed = false
         panel.center()
         let root = panel.contentView!
@@ -139,8 +166,9 @@ final class Monitor:NSObject,NSApplicationDelegate {
             let result:String
             do { result = try report() } catch { result = "Kontrola selhala. Ověř dostupnost složky MacBook Sync a inventury druhého Macu.\n"+error.localizedDescription }
             DispatchQueue.main.async {
+                self.panel.title = "MacPairWatch  ·  "+localName()
                 self.view.string = result
-                self.item.button?.title = "⇄ "+role+(result.contains("se shodují") && result.hasPrefix("M5") ? " ✓" : " •")
+                self.item.button?.title = "⇄ "+String(localName().prefix(18))+(result.contains("se shodují") && !result.contains("Pozor,") && !result.contains("Zápis na iCloud selhal") ? " ✓" : " •")
                 self.busy = false
             }
         }
