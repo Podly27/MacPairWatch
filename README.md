@@ -1,4 +1,4 @@
-# MacPairWatch 2.1.1
+# MacPairWatch 2.2.0
 
 Monitor aplikací a přenos vybraných dat mezi dvěma Macy s macOS 13 nebo novějším. Oba Macy potřebují při prvním spuštění stejný soukromý iCloud Drive. Názvy se přebírají z LocalHostName. Aktualizace zachová písmena A a B nezávisle na jménu i typu procesoru.
 
@@ -19,13 +19,36 @@ Klikněte na ⇄ v horní liště. Přehled se aktualizuje jednou za minutu, př
 
 Na kartě Data aplikací zapněte požadovaný profil na obou Macích. Vybrat umožní odesílat jeden datový soubor do 25 MB na profil. Bez zdroje profil jen přijímá. Vybírejte pouze soubory určené ke sdílení. Při změně se vytvoří nová kopie. SQLite se čte přes zálohovací rozhraní včetně potvrzených transakcí ve WAL. Šifrované či vícesouborové databáze vyžadují export z původní aplikace. Odpojit odpojí zdroj. Vypnutí zastaví nové přenosy profilu, již přenesené kopie zůstanou.
 
-Příchozí soubory jsou v ~/Library/Application Support/MacPairWatch/Příchozí. Každý profil má poslední kopii z druhého Macu a historii podle SHA-256 bez automatického mazání. Složka se otevře ikonou vedle profilu. Při obousměrném provozu jsou originály oddělené. Aplikace neslučuje jednotlivá QSO ani nezapisuje do kontejnerů jiných aplikací. Výjimkou z režimu samostatných kopií je volitelný režim pro KAPLog popsaný níže. Importujte jen ověřené kopie a zálohujte originál. Průběh v aplikaci bez podporovaného exportu nelze tímto nástrojem obnovit.
+Příchozí soubory jsou v ~/Library/Application Support/MacPairWatch/Příchozí. Každý profil má poslední kopii z druhého Macu a historii podle SHA-256 bez automatického mazání. Složka se otevře ikonou vedle profilu. Při obousměrném provozu jsou originály oddělené. Monitor neslučuje jednotlivá QSO. Automatické převzetí podporují volitelný režim pro KAPLog a samostatný pomocník MorseSync. Importujte jen ověřené kopie a zálohujte originál.
 
 ## KAPLog
 
 Automatické převzetí je volitelné. Na každém Macu vyberte místní soubor SQLite nastavený v KAPLogu. Názvy se mohou lišit, například logbook.sqlite a logbook2.sqlite. Začněte ze stejné ověřené kopie a zaškrtněte přebírání po zavření. Monitor při každé kontrole ověřuje cestu podle logBookDbPath v ~/Library/Application Support/KAPlog/config.json. Pokud se cesta změní, vyberte soubor znovu a ověřte společnou historii. Nezapínejte současnou synchronizaci stejné databáze v jiném nástroji. Před střídáním Maců ukončete KAPLog, nechte běžet oba monitory a počkejte na zprávu „Deníky se shodují“. „Přijetí potvrzeno“ znamená uložení přeneseného souboru, nikoli jeho převzetí živou aplikací.
 
 Automaticky se přebírá celý ověřený soubor pouze při navazující historii, stejném schématu a zavřeném deníku bez pomocných souborů SQLite. Před výměnou se zálohuje místní soubor v ~/Library/Application Support/MacPairWatch/KAPLog/Zálohy. Při souběžných úpravách se nic neslučuje. Místní kopii najdete v zálohách a druhou v Příchozí/KAPLog. Historie navazujících revizí má limit 128 změn. I změna metadat SQLite může být vyhodnocena jako rozdíl. Při konfliktu obě kopie porovnejte v KAPLogu mimo aktivní deník.
+
+## MorseSync
+
+Na kartě **MorseSync** vidíte běh místního pomocníka, stav tréninku a poslední revizi každé aplikace. Tlačítka **Zálohy** otevírají místní kopie pro danou aplikaci. **Zkontrolovat přenos** obnoví zobrazení a vyžádá přenos aktuálního exportu. Přepínač společně řídí přenos tréninku MorseMania a MorseScope. WAV zůstává samostatně na kartě Data aplikací.
+
+Pokud už pomocník běží a používá soubor `~/MacPairWatch-Export/Trenink-Auto.json`, stačí aktualizovat MacPairWatch. Instalátor monitoru zachová samostatného pomocníka a jeho oprávnění.
+
+### První instalace volitelného pomocníka
+
+**Před instalací si zálohujte postup.** První verze MorseMania se převezme z Macu **B**, první verze MorseScope z Macu **A**. Na opačném Macu se vybrané tréninkové položky po záloze nahradí. Pokud vám tento směr nevyhovuje, instalaci nepotvrzujte. Pomocník používá interní předvolby aplikací. Jejich formát se může s aktualizací změnit.
+
+Na obou Macích spusťte alespoň jednou obě tréninkové aplikace a ukončete je. Po instalaci a spárování monitoru spusťte na každém Macu z kořene repozitáře
+
+```sh
+./MorseSync/build.sh
+./MorseSync/install.command
+```
+
+V oknech MorseSync povolte pouze nabídnuté složky Preferences. Přístup platí pro celou vybranou složku. Pomocník přenáší vybrané údaje o lekcích, chybách a cvičeních. Nákupy ani zprávy kodéru do exportu nezahrnuje.
+
+Po zavření aplikace pomocník kontroluje postup po 15 sekundách. Před střídáním Maců počkejte na stejnou revizi na obou kartách. Shoda vyjadřuje porovnání s poslední přijatou verzí. Při souběžných změnách se zachovají obě verze v `~/Library/Application Support/MacPairWatch/Trenink/Zalohy`. Automatické sloučení konfliktů se neprovádí. Zálohy obsahují jen vybrané položky, nepřepisujte jimi celý soubor předvoleb.
+
+Vypnutí přenosu ponechá místní zpracování již přijatých verzí aktivní. Pomocník běží samostatně i po ukončení monitoru. Pro zastavení do příštího přihlášení spusťte `launchctl bootout "gui/$UID/local.macpairwatch.morsesync"`. Pro trvalé odinstalování poté přesuňte do koše `~/Library/LaunchAgents/local.macpairwatch.morsesync.plist` a `~/Applications/MorseSync.app`.
 
 ## Další aplikace
 
@@ -58,3 +81,15 @@ Poté přesuňte do koše ~/Library/LaunchAgents/local.macpairwatch.monitor.plis
 Spusťte `./Tests/roundtrip.sh` se zavřeným KAPLogem. Skript vytvoří dva dočasné adresáře, samostatný klíč a zkušební SQLite databázi. Volitelný argument je cesta k prázdnému deníku bez pomocných SQLite souborů. Test pracuje jen s kopií a před vložením testovacích řádků ověřuje, že je prázdná.
 
 Test pokrývá přijetí změn v obou směrech, shodu po přenosu, zachování souběžných úprav a přenos zkušebních bajtů s příponou QSON. Místo sítě používá šifrované zprávy v dočasné složce. Neověřuje živé síťové spojení ani import do PoLo. Po ukončení dočasné soubory odstraní.
+
+
+### Test tréninku
+
+Na macOS s Pythonem 3 spusťte po sestavení monitoru
+
+```sh
+swiftc -D FIXTURE -module-cache-path "$PWD/build/cache" MorseSync/main.swift -o build/training-test
+python3 Tests/training.py
+```
+
+Test pracuje se dvěma dočasnými profily. Ověřuje opačné počáteční směry, kontejner s UUID, navazující změny oběma směry, zachování cizích předvoleb a konflikt.

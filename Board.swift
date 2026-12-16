@@ -18,6 +18,9 @@ func channel(_ side:String,_ i:Int)->URL {cloud.appendingPathComponent("Data-\(s
 func inbox(_ i:Int)->URL {storage.appendingPathComponent("Příchozí/"+profiles[i])}
 func stamp(_ d:Date)->String {DateFormatter.localizedString(from:d,dateStyle:.short,timeStyle:.short)}
 final class Dashboard:ObservableObject {
+    @Published var trainingActive=false
+    @Published var trainingReport=""
+    @Published var trainingBackups=[String:Int]()
     @Published var tab=0
     @Published var query=""
     @Published var all=false
@@ -278,7 +281,7 @@ struct Board:View {
             HStack{
                 Image(systemName:"arrow.left.arrow.right.circle.fill").font(.largeTitle).foregroundColor(.accentColor)
                 VStack(alignment:.leading,spacing:4){
-                    Text("MacPairWatch").font(.title2.bold())
+                    Text("MacPairWatch 2.2.0").font(.title2.bold())
                     Text(m.dates).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -289,9 +292,10 @@ struct Board:View {
             Picker("",selection:$m.tab){
                 Text("Aplikace").tag(0)
                 Text("Data aplikací").tag(1)
+                Text("MorseSync").tag(3)
                 Text("Ignorované (\(m.hidden.count))").tag(2)
             }.pickerStyle(.segmented).labelsHidden()
-            if m.tab==1 {dataPanel} else {versions}
+            if m.tab==1 {dataPanel} else if m.tab==3 {MorsePanel(model:m)} else {versions}
             Divider()
             HStack{
                 Toggle("Přednostně místní síť",isOn:$m.lan).onChange(of:m.lan){_ in m.configure();m.refresh()}
@@ -335,7 +339,11 @@ struct Board:View {
             Text("Zapni na obou Macích. Vybraný soubor (do 25 MB) se odesílá při změně. Bez souboru pouze přijímáš. Automatické převzetí KAPLogu vyžaduje stejnou výchozí kopii. Při konfliktu se nepřepisuje.").foregroundStyle(.secondary)
             ScrollView {
                 VStack(spacing:10){
-                    ForEach(profiles.indices,id:\.self){ i in profile(i) }
+                    ForEach(profiles.indices,id:\.self){ i in
+                        if i==3 && m.paths["3"]==trainingExport.path {
+                            Button("Trénink MorseMania a MorseScope → MorseSync"){m.tab=3}
+                        } else {profile(i)}
+                    }
                 }
             }
             Text("Přímý přenos vyžaduje první spárování přes stejný soukromý iCloud Drive. Při ztrátě spojení se použije iCloud.").font(.caption).foregroundStyle(.secondary)
@@ -350,7 +358,7 @@ struct Board:View {
                 prefs.set(Array(m.enabled),forKey:"enabled");m.refresh()
             })).toggleStyle(.switch).labelsHidden()
             VStack(alignment:.leading,spacing:5){
-                Text(profiles[i]).bold()
+                Text(i==4 ? "MorseScope · zvuk" : profiles[i]).bold()
                 Text(m.paths[k] ?? "Pouze příjem").font(.caption).lineLimit(1).truncationMode(.middle).help(m.paths[k] ?? "")
                 Text((m.enabled.contains(k) ? m.status[i] ?? "Čekám":"Vypnuto")+"   ·   "+(m.incoming[i] ?? (received>0 ? stamp(Date(timeIntervalSince1970:received)):"Bez přijaté kopie"))).font(.caption).foregroundStyle(.secondary)
             }

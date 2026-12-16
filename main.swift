@@ -130,6 +130,9 @@ if CommandLine.arguments.contains("--test") {
     let old = try JSONDecoder().decode(Snapshot.self,from:Data(#"{"date":0,"apps":[]}"#.utf8))
     precondition(old.host == nil)
     try syncTests();try journalTests()
+    precondition(trainingStatus("id shoda ABCD","id")=="Shoda ABCD")
+    precondition(trainingStatus("id chyba NSCocoaErrorDomain 257","id").hasPrefix("Chybí"))
+    precondition(trainingStatus("other shoda ABCD","id")=="Čekám na kontrolu")
     print("OK"); exit(0)
 }
 if valid { UserDefaults.standard.set(role,forKey:"role") }
