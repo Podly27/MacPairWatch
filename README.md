@@ -52,3 +52,9 @@ launchctl bootout "gui/$UID/local.macpairwatch.monitor"
 ```
 
 Poté přesuňte do koše ~/Library/LaunchAgents/local.macpairwatch.monitor.plist a ~/Applications/MacPairWatch.app. Před případným odstraněním dat ze složek aplikace zálohujte přijaté soubory a párovací klíč.
+
+## Izolovaný test přenosů
+
+Spusťte `./Tests/roundtrip.sh` se zavřeným KAPLogem. Skript vytvoří dva dočasné adresáře, samostatný klíč a zkušební SQLite databázi. Volitelný argument je cesta k prázdnému deníku bez pomocných SQLite souborů. Test pracuje jen s kopií a před vložením testovacích řádků ověřuje, že je prázdná.
+
+Test pokrývá přijetí změn v obou směrech, shodu po přenosu, zachování souběžných úprav a přenos zkušebních bajtů s příponou QSON. Místo sítě používá šifrované zprávy v dočasné složce. Neověřuje živé síťové spojení ani import do PoLo. Po ukončení dočasné soubory odstraní.
