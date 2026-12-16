@@ -45,5 +45,10 @@ if [[ -e "$agent" ]]; then
 fi
 mv "$tmp/new.app" "$app"
 mv "$new" "$agent"
-launchctl bootstrap "gui/$UID" "$agent"
-echo "MacPairWatch 2.0 · $(scutil --get LocalHostName) ($role)"
+for attempt in 1 2 3 4; do
+ if launchctl bootstrap "gui/$UID" "$agent"; then break; fi
+ sleep 2
+ if launchctl print "gui/$UID/$label" >/dev/null 2>&1; then break; fi
+done
+launchctl print "gui/$UID/$label" >/dev/null
+echo "MacPairWatch 2.1 · $(scutil --get LocalHostName) ($role)"

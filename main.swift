@@ -122,7 +122,7 @@ if CommandLine.arguments.contains("--test") {
     precondition(slot("M5") == "A" && slot("M3") == "B" && slot("unknown").isEmpty)
     let old = try JSONDecoder().decode(Snapshot.self,from:Data(#"{"date":0,"apps":[]}"#.utf8))
     precondition(old.host == nil)
-    try syncTests()
+    try syncTests();try journalTests()
     print("OK"); exit(0)
 }
 if valid { UserDefaults.standard.set(role,forKey:"role") }
