@@ -1,3 +1,4 @@
+import SwiftUI
 import Cocoa
 import SystemConfiguration
 let fm = FileManager.default
@@ -121,62 +122,29 @@ if CommandLine.arguments.contains("--test") {
     precondition(slot("M5") == "A" && slot("M3") == "B" && slot("unknown").isEmpty)
     let old = try JSONDecoder().decode(Snapshot.self,from:Data(#"{"date":0,"apps":[]}"#.utf8))
     precondition(old.host == nil)
+    try syncTests()
     print("OK"); exit(0)
 }
 if valid { UserDefaults.standard.set(role,forKey:"role") }
 if CommandLine.arguments.contains("--report") { print(try report()); exit(0) }
 final class Monitor:NSObject,NSApplicationDelegate {
+    let model = Dashboard()
     let item = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
-    let panel = NSWindow(contentRect:NSRect(x:0,y:0,width:650,height:590),styleMask:[.titled,.closable,.resizable,.miniaturizable],backing:.buffered,defer:false)
-    let view = NSTextView()
-    var busy = false
+    let panel = NSWindow(contentRect:NSRect(x:0,y:0,width:1020,height:670),styleMask:[.titled,.closable,.resizable,.miniaturizable],backing:.buffered,defer:false)
     func applicationDidFinishLaunching(_ note:Notification) {
         item.button?.title = "⇄ "+String(localName().prefix(18))
         item.button?.target = self
         item.button?.action = #selector(show)
         panel.title = "MacPairWatch  ·  "+localName()
         panel.isReleasedWhenClosed = false
+        panel.minSize = NSSize(width:930,height:590)
+        panel.contentView = NSHostingView(rootView:Board(m:model))
         panel.center()
-        let root = panel.contentView!
-        let scroll = NSScrollView(frame:NSRect(x:16,y:55,width:618,height:520))
-        scroll.autoresizingMask = [.width,.height]
-        scroll.hasVerticalScroller = true
-        view.frame = scroll.bounds
-        view.isEditable = false
-        view.isVerticallyResizable = true
-        view.autoresizingMask = [.width]
-        view.textContainer?.widthTracksTextView = true
-        view.textContainerInset = NSSize(width:12,height:10)
-        view.font = .systemFont(ofSize:14)
-        scroll.documentView = view
-        root.addSubview(scroll)
-        for (i,title) in ["Zkontrolovat","Otevřít složku","Ukončit"].enumerated() {
-            let b = NSButton(title:title,target:self,action:[#selector(update),#selector(folder),#selector(quit)][i])
-            b.frame = NSRect(x:16+i*155,y:12,width:150,height:32)
-            root.addSubview(b)
-        }
-        Timer.scheduledTimer(timeInterval:900,target:self,selector:#selector(update),userInfo:nil,repeats:true)
-        if CommandLine.arguments.contains("--background") { update() } else { show() }
+        model.start()
+        if !CommandLine.arguments.contains("--background") { show() }
     }
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool { show(); return true }
-    @objc func show(){ panel.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true); update() }
-    @objc func folder(){ NSWorkspace.shared.open(cloud) }
-    @objc func quit(){ NSApp.terminate(nil) }
-    @objc func update(){
-        if busy { return }
-        busy = true
-        if view.string.isEmpty { view.string = "Kontroluji aplikace…" }
-        DispatchQueue.global().async {
-            let result:String
-            do { result = try report() } catch { result = "Kontrola selhala. Ověř dostupnost složky MacBook Sync a inventury druhého Macu.\n"+error.localizedDescription }
-            DispatchQueue.main.async {
-                self.panel.title = "MacPairWatch  ·  "+localName()
-                self.view.string = result
-                self.item.button?.title = "⇄ "+String(localName().prefix(18))+(result.contains("se shodují") && !result.contains("Pozor,") && !result.contains("Zápis na iCloud selhal") ? " ✓" : " •")
-                self.busy = false
-            }
-        }
-    }
+    @objc func show(){ panel.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps:true); model.refresh() }
 }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)

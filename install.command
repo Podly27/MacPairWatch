@@ -46,4 +46,4 @@ fi
 mv "$tmp/new.app" "$app"
 mv "$new" "$agent"
 launchctl bootstrap "gui/$UID" "$agent"
-echo "MacPairWatch 1.1.1 · $(scutil --get LocalHostName) ($role)"
+echo "MacPairWatch 2.0 · $(scutil --get LocalHostName) ($role)"
