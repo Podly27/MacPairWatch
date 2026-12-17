@@ -39,6 +39,15 @@ private func prompt(_ title:String,_ detail:String,_ yes:String)->Bool {
     alert.addButton(withTitle:"Zrušit")
     return alert.runModal() == .alertFirstButtonReturn
 }
+func installationRestriction(_ row:Row)->String? {
+    guard row.a=="—" || row.b=="—" else{return nil}
+    let version=row.a=="—" ? row.b:row.a
+    switch (row.id.lowercased(),version) {
+    case ("com.uranusjr.macdown","0.7.2"): return "MacDown 0.7.2 nemá podpis vyžadovaný pro přenos."
+    case ("eseenetproj.juanvision.com","4.9.2"): return "iPad aplikace. Gatekeeper odmítá podpis přenesené kopie."
+    default:return nil
+    }
+}
 extension Dashboard {
     func offerInstallation(_ row:Row){
         guard let entry=own?.apps.first(where:{$0.key==row.id}),let k=key,

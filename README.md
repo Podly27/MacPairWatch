@@ -1,4 +1,4 @@
-# MacPairWatch 2.3.0
+# MacPairWatch 2.3.1
 
 Monitor aplikací a přenos vybraných dat mezi dvěma Macy s macOS 13 nebo novějším. Oba Macy potřebují při prvním spuštění stejný soukromý iCloud Drive. Názvy se přebírají z LocalHostName. Aktualizace zachová písmena A a B nezávisle na jménu i typu procesoru.
 
@@ -34,6 +34,12 @@ Na kartě Aplikace se u aplikace dostupné jen na místním Macu zobrazí **Nain
 Na druhém Macu zvolte **Přijaté instalace** a potvrďte zobrazené jméno a verzi. Monitor ověří párovací klíč, kontrolní součet archivu, identitu a podpis aplikace. Novou aplikaci umístí do `~/Applications`. Přiložený export uloží do `~/Library/Application Support/MacPairWatch/Příchozí/Instalace` k ručnímu importu. Zapnuté synchronizační profily fungují dál samostatně.
 
 Instalační archiv se předává přes iCloud Drive. Datová příloha a údaje o nabídce jsou navíc zašifrované párovacím klíčem. Obě zařízení musí mít dost místa pro archiv a rozbalení. Po úspěšné instalaci monitor nabídku ze sdílené složky odebere. Tato funkce je určena pro samostatné aplikace. Produkty vyžadující systémové rozšíření nebo zvláštní licenci instalujte postupem jejich vydavatele.
+
+## Dock
+
+V části Data aplikací můžete na obou Macích zapnout synchronizaci připnutých aplikací. Mac A poskytuje pořadí přes šifrovaný soubor Dock-A.mpw v iCloud Drive. Mac B kontroluje seznam při obnově inventury. Před změnou ukládá kopii položky persistent-apps do ~/Library/Application Support/MacPairWatch/Dock/Zalohy. Nastavení se týká levé části Docku. Úpravy pořadí provádějte na Macu A. Pokud aplikace chybí, zobrazí se její název a převzetí počká na další kontrolu.
+
+U známých verzí MacDown 0.7.2 a EseeCloud 4.9.2 uvádí sloupec Instalace důvod omezení na obou stranách. Ignorované aplikace najdete na kartě Ignorované.
 
 ## MorseSync
 
