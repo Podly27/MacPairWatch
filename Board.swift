@@ -18,6 +18,10 @@ func channel(_ side:String,_ i:Int)->URL {cloud.appendingPathComponent("Data-\(s
 func inbox(_ i:Int)->URL {storage.appendingPathComponent("Příchozí/"+profiles[i])}
 func stamp(_ d:Date)->String {DateFormatter.localizedString(from:d,dateStyle:.short,timeStyle:.short)}
 final class Dashboard:ObservableObject {
+    @Published var batteryRunning=false
+    @Published var batteryLogin=false
+    @Published var checking=false
+    @Published var updateStatus=""
     @Published var dockEnabled=prefs.bool(forKey:"dockSync")
     @Published var dockStatus=""
     @Published var transferMessage=""
@@ -291,7 +295,7 @@ struct Board:View {
             HStack{
                 Image(systemName:"arrow.left.arrow.right.circle.fill").font(.largeTitle).foregroundColor(.accentColor)
                 VStack(alignment:.leading,spacing:4){
-                    Text("MacPairWatch 2.3.1").font(.title2.bold())
+                    Text("MacPairWatch 2.3.2").font(.title2.bold())
                     Text(m.dates).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -309,7 +313,8 @@ struct Board:View {
             Divider()
             HStack{
                 Toggle("Přednostně místní síť",isOn:$m.lan).onChange(of:m.lan){_ in m.configure();m.refresh()}
-                Text("Kontrola každou minutu").foregroundStyle(.secondary).font(.caption)
+                Button("Aktualizace…"){Task{await m.checkRelease()}}.disabled(m.checking)
+                Text(m.updateStatus).foregroundStyle(.secondary).font(.caption)
                 Spacer()
                 Button("Složka iCloud"){NSWorkspace.shared.open(cloud)}
                 Button("Ukončit"){NSApp.terminate(nil)}
@@ -344,7 +349,12 @@ struct Board:View {
     }
     var dataPanel:some View {
         VStack(alignment:.leading,spacing:10){
-            Text("Přenos dat").font(.headline)
+            HStack {
+                Text(m.batteryRunning ? "Baterie BT běží":"Baterie BT").bold()
+                Button("Spustit"){m.configureBattery(login:false)}.disabled(m.batteryRunning)
+                Button(m.batteryLogin ? "Vypnout start po přihlášení":"Spouštět po přihlášení"){m.configureBattery(login:true)}
+                Button("Zpřístupnění"){NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)}
+            }.onAppear{m.inspectBattery()}.onReceive(Timer.publish(every:5,on:.main,in:.common).autoconnect()){_ in m.inspectBattery()}
             HStack {
                 Toggle("Připnuté aplikace Docku z Macu A na Mac B",isOn:$m.dockEnabled)
                     .onChange(of:m.dockEnabled){on in prefs.set(on,forKey:"dockSync");m.refresh()}

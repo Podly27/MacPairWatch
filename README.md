@@ -1,4 +1,4 @@
-# MacPairWatch 2.3.1
+# MacPairWatch 2.3.2
 
 Monitor aplikací a přenos vybraných dat mezi dvěma Macy s macOS 13 nebo novějším. Oba Macy potřebují při prvním spuštění stejný soukromý iCloud Drive. Názvy se přebírají z LocalHostName. Aktualizace zachová písmena A a B nezávisle na jménu i typu procesoru.
 
@@ -107,3 +107,9 @@ python3 Tests/training.py
 ```
 
 Test pracuje se dvěma dočasnými profily. Ověřuje opačné počáteční směry, kontejner s UUID, navazující změny oběma směry, zachování cizích předvoleb a konflikt.
+
+## Aktualizace a Baterie BT
+
+Od verze 2.3.2 kontroluje tlačítko Aktualizace nejnovější stabilní vydání na GitHubu. Pro Apple Silicon používá soubory MacPairWatch-arm64.zip a MacPairWatch-arm64.zip.sig. Před instalací se ověří podpis Ed25519, identita aplikace, verze a vestavěný test. Předchozí aplikaci najdete v ~/Library/Application Support/MacPairWatch/Updates.
+
+Na kartě Data aplikací můžete spustit již instalovanou aplikaci Baterie BT a nastavit její spuštění po přihlášení pomocí MacPairWatch. Tlačítko Zpřístupnění otevře systémová oprávnění.
