@@ -1,4 +1,4 @@
-# MacPairWatch 2.3.2
+# MacPairWatch 2.4.0
 
 Monitor aplikací a přenos vybraných dat mezi dvěma Macy s macOS 13 nebo novějším. Oba Macy potřebují při prvním spuštění stejný soukromý iCloud Drive. Názvy se přebírají z LocalHostName. Aktualizace zachová písmena A a B nezávisle na jménu i typu procesoru.
 
@@ -113,3 +113,13 @@ Test pracuje se dvěma dočasnými profily. Ověřuje opačné počáteční sm�
 Od verze 2.3.2 kontroluje tlačítko Aktualizace nejnovější stabilní vydání na GitHubu. Pro Apple Silicon používá soubory MacPairWatch-arm64.zip a MacPairWatch-arm64.zip.sig. Před instalací se ověří podpis Ed25519, identita aplikace, verze a vestavěný test. Předchozí aplikaci najdete v ~/Library/Application Support/MacPairWatch/Updates.
 
 Na kartě Data aplikací můžete spustit již instalovanou aplikaci Baterie BT a nastavit její spuštění po přihlášení pomocí MacPairWatch. Tlačítko Zpřístupnění otevře systémová oprávnění.
+
+## Složky a Dock ve verzi 2.4.0
+
+Na obou počítačích otevřete Složky. Porovnejte všech 24 znaků a potvrďte pouze shodný kód na důvěryhodných počítačích. Vyberte stejnou existující relativní cestu pod domovskou složkou na obou stranách. Tlačítko ~/.ssh může složku vytvořit. Zahrnuje i privátní klíče, konfiguraci a authorized_keys. Používejte pouze mezi počítači, kterým svěřujete stejné přístupy. Při výměně klíče se přenos pozastaví do dalšího potvrzení.
+
+Samostatná výměna veřejných klíčů X25519, HKDF a AES-GCM. Šifrované kopie se ukládají do iCloud Drive. Lokální klíč, stav s obsahem souborů a zálohy jsou v ~/Library/Application Support/MacPairWatch/Folders, soubory s oprávněním 0600. Zastavení tyto kopie neodstraní. Změny sledují čítače revizí obou stran. Při konfliktu se zachovají místní verze a protější kopie v Zalohy. Pro vyřešení uložte shodný obsah na obou stranách. Smazaný soubor se může obnovit z druhé strany.
+
+Limit 25 MB a 5000 běžných souborů na složku. Bez odkazů, socketů, prázdných složek a metadat. Přijaté soubory mají režim 0600. Nevhodné pro spustitelné programy, databáze a jiné synchronizované složky.
+
+Na kartě Aplikace lze skrýt rozdíly verzí Office při zachování upozornění na chybějící aplikace. Dock přenáší připnuté aplikace z A na B. Čas posledního potvrzení ukazuje, kdy B ověřil pořadí.

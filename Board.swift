@@ -5,7 +5,9 @@ import AppKit
 let prefs=UserDefaults.standard
 struct Row:Identifiable {
     let id,name,a,b:String
-    var differs:Bool {a != b || a.contains(", ") || a.contains("?")}
+    var differs:Bool {
+        if prefs.bool(forKey:"skipOfficeVersions"),["com.microsoft.word","com.microsoft.excel","com.microsoft.powerpoint","com.microsoft.onenote.mac","com.microsoft.onenote","com.microsoft.outlook"].contains(id),a != "—",b != "—" {return false}
+        return a != b || a.contains(", ") || a.contains("?")}
 }
 func rows(_ a:Snapshot,_ b:Snapshot)->[Row] {
     let x=Dictionary(grouping:a.apps,by:{$0.key}),y=Dictionary(grouping:b.apps,by:{$0.key})
@@ -18,6 +20,11 @@ func channel(_ side:String,_ i:Int)->URL {cloud.appendingPathComponent("Data-\(s
 func inbox(_ i:Int)->URL {storage.appendingPathComponent("Příchozí/"+profiles[i])}
 func stamp(_ d:Date)->String {DateFormatter.localizedString(from:d,dateStyle:.short,timeStyle:.short)}
 final class Dashboard:ObservableObject {
+    @Published var folderNames=prefs.stringArray(forKey:"folderNames") ?? []
+    @Published var approvedPair=prefs.string(forKey:"folderPair") ?? ""
+    @Published var fingerprint=""
+    @Published var folderResults=[String:String]()
+    @Published var folderError=""
     @Published var batteryRunning=false
     @Published var batteryLogin=false
     @Published var checking=false
@@ -164,6 +171,7 @@ final class Dashboard:ObservableObject {
                 lastTry=Date();link?.retry()
             }
         }
+        refreshFolders()
         let mirrorDock=dockEnabled
         let currentKey=key
         let active=enabled, sources=paths, previous=sentLAN, journal=autoKAP
@@ -295,7 +303,7 @@ struct Board:View {
             HStack{
                 Image(systemName:"arrow.left.arrow.right.circle.fill").font(.largeTitle).foregroundColor(.accentColor)
                 VStack(alignment:.leading,spacing:4){
-                    Text("MacPairWatch 2.3.2").font(.title2.bold())
+                    Text("MacPairWatch 2.4.0").font(.title2.bold())
                     Text(m.dates).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -306,10 +314,11 @@ struct Board:View {
             Picker("",selection:$m.tab){
                 Text("Aplikace").tag(0)
                 Text("Data aplikací").tag(1)
+                Text("Složky").tag(4)
                 Text("MorseSync").tag(3)
                 Text("Ignorované (\(m.hidden.count))").tag(2)
             }.pickerStyle(.segmented).labelsHidden()
-            if m.tab==1 {dataPanel} else if m.tab==3 {MorsePanel(model:m)} else {versions}
+            if m.tab==4 {FolderPanel(m:m)} else if m.tab==1 {dataPanel} else if m.tab==3 {MorsePanel(model:m)} else {versions}
             Divider()
             HStack{
                 Toggle("Přednostně místní síť",isOn:$m.lan).onChange(of:m.lan){_ in m.configure();m.refresh()}
@@ -321,11 +330,13 @@ struct Board:View {
             }
         }.padding(20).frame(minWidth:900,minHeight:540)
     }
+    @AppStorage("skipOfficeVersions") var skipOffice=false
     var versions:some View {
         VStack{
             HStack{
                 TextField("Hledat aplikaci",text:$m.query).textFieldStyle(.roundedBorder).frame(width:250)
-                if m.tab==0 {Toggle("Včetně shodných",isOn:$m.all)}
+                if m.tab==0 {Toggle("Včetně shodných",isOn:$m.all)
+                    Toggle("Ignorovat verze Office",isOn:$skipOffice)}
                 Spacer()
                 Button("Přijaté instalace"){m.receiveInstallation()}.disabled(m.transferBusy)
                 Text("\(filtered.count) položek").foregroundStyle(.secondary)
@@ -356,7 +367,7 @@ struct Board:View {
                 Button("Zpřístupnění"){NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)}
             }.onAppear{m.inspectBattery()}.onReceive(Timer.publish(every:5,on:.main,in:.common).autoconnect()){_ in m.inspectBattery()}
             HStack {
-                Toggle("Připnuté aplikace Docku z Macu A na Mac B",isOn:$m.dockEnabled)
+                Toggle("Dock · \(m.names.0) → \(m.names.1)",isOn:$m.dockEnabled)
                     .onChange(of:m.dockEnabled){on in prefs.set(on,forKey:"dockSync");m.refresh()}
                 if m.dockEnabled {Text(m.dockStatus).font(.caption)}
             }

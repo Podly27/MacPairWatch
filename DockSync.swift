@@ -35,23 +35,37 @@ func syncDock(_ key: SymmetricKey) throws -> String {
     let current=original.compactMap(DockItem.init)
     let packet=cloud.appendingPathComponent("Dock-A.mpw")
     let context=Data("MacPairWatch.Dock.A.v1".utf8)
+    let receipt=cloud.appendingPathComponent("Dock-B.ack")
+    func tag(_ data:Data)->Data { Data(HMAC<SHA256>.authenticationCode(for:Data("Dock-B".utf8)+data,using:key)) }
     if role=="A" {
         guard current.count==original.count,!current.isEmpty else {throw Problem("Dock obsahuje nestandardní položku.")}
         let bytes=try JSONEncoder().encode(current)
         if let old=try? Data(contentsOf:packet),let box=try? AES.GCM.SealedBox(combined:old),
            let plain=try? AES.GCM.open(box,using:key,authenticating:context),
-           (try? JSONDecoder().decode([DockItem].self,from:plain))==current {return "Odesláno · "+String(current.count)}
+           (try? JSONDecoder().decode([DockItem].self,from:plain))==current {
+                if (try? Data(contentsOf:receipt))==tag(old),
+                   let time=(try? fm.attributesOfItem(atPath:receipt.path))?[.modificationDate] as? Date {
+                    return "Shoda · "+String(current.count)+" · potvrzeno "+stamp(time)
+                }
+                return "Čekám na potvrzení · "+String(current.count)
+           }
         let sealed=try AES.GCM.seal(bytes,using:key,authenticating:context)
         guard let data=sealed.combined else{throw Problem("Dock nelze zašifrovat.")}
         try atomic(data,packet)
         return "Odesláno · "+String(current.count)
     }
     guard fm.fileExists(atPath:packet.path) else{return "Čekám na první Mac"}
-    let bytes=try AES.GCM.open(AES.GCM.SealedBox(combined:Data(contentsOf:packet)),using:key,authenticating:context)
+    let incoming=try Data(contentsOf:packet)
+    let bytes=try AES.GCM.open(AES.GCM.SealedBox(combined:incoming),using:key,authenticating:context)
     let items=try JSONDecoder().decode([DockItem].self,from:bytes)
     guard !items.isEmpty,items.count<=256 else {throw Problem("Neplatný seznam Docku.")}
     let tiles=try items.map{try $0.tile()}
-    if current==tiles.compactMap(DockItem.init),current.count==original.count {return "Shoda · "+String(items.count)}
+    if current==tiles.compactMap(DockItem.init),current.count==original.count {
+        let token=tag(incoming)
+        let time=(try? fm.attributesOfItem(atPath:receipt.path))?[.modificationDate] as? Date ?? .distantPast
+        if (try? Data(contentsOf:receipt)) != token || time.timeIntervalSinceNow < -600 {try atomic(token,receipt)}
+        return "Shoda · "+String(items.count)
+    }
     let backup=storage.appendingPathComponent("Dock/Zalohy")
     let saved=try PropertyListSerialization.data(fromPropertyList:original,format:.binary,options:0)
     try atomic(saved,backup.appendingPathComponent(digest(saved)+".plist"))
