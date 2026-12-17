@@ -110,13 +110,6 @@ func report() throws -> String {
     let (left,right) = labels(a,b)
     return warning+left+"    "+stamp(a)+"\n"+right+"    "+stamp(b)+"\n"+(lines.isEmpty ? "Verze a seznamy se shodují." : lines.joined(separator:"\n"))
 }
-if CommandLine.arguments.contains("--journal-path") {
-    do { let url=try configuredLog()
-        guard closedJournal(url) else {throw Problem("Zavři KAPLog a zkontroluj WAL.")}
-        print(url.path)
-    } catch { fputs("\(error)\n",stderr);exit(1) }
-    exit(0)
-}
 if CommandLine.arguments.contains("--test") {
     let s = Snapshot(date:Date(),apps:[Entry(name:"A",version:"1",id:"a")])
     let t = Snapshot(date:Date(),apps:[Entry(name:"A",version:"2",id:"a"),Entry(name:"B",version:"1",id:"b")])
@@ -129,7 +122,7 @@ if CommandLine.arguments.contains("--test") {
     precondition(slot("M5") == "A" && slot("M3") == "B" && slot("unknown").isEmpty)
     let old = try JSONDecoder().decode(Snapshot.self,from:Data(#"{"date":0,"apps":[]}"#.utf8))
     precondition(old.host == nil)
-    try folderTests();try syncTests();try journalTests()
+    try folderTests();try syncTests()
     precondition(trainingStatus("id shoda ABCD","id")=="Shoda ABCD")
     precondition(trainingStatus("id chyba NSCocoaErrorDomain 257","id").hasPrefix("Chybí"))
     precondition(trainingStatus("other shoda ABCD","id")=="Čekám na kontrolu")

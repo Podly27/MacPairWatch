@@ -82,7 +82,6 @@ struct MorsePanel:View {
                 Text(configured && enabled ? (model.status[3] ?? "Čekám na přenos")+"   ·   "+(model.incoming[3] ?? (prefs.double(forKey:"received-3") > 0 ? "Přijato "+stamp(Date(timeIntervalSince1970:prefs.double(forKey:"received-3"))) : "Bez přijaté kopie")) : "Přenos vypnutý. Pomocník stále zpracovává místní změny a již přijaté verze.").font(.callout).foregroundStyle(.secondary)
                 Divider()
                 Text("Před změnou Macu ukončete tréninkovou aplikaci a počkejte na stejnou revizi na obou Macích. Při konfliktu se obě verze uloží do záloh.").fixedSize(horizontal:false,vertical:true)
-                Text("Zvukové soubory WAV se nastavují zvlášť v části Data aplikací.").font(.caption).foregroundStyle(.secondary)
             }.padding(4).frame(maxWidth:.infinity,alignment:.leading)
         }.onAppear{reload()}.onReceive(Timer.publish(every:5,on:.main,in:.common).autoconnect()){_ in reload()}
     }

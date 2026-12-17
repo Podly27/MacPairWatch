@@ -59,8 +59,6 @@ final class Dashboard:ObservableObject {
     var authenticated=Date.distantPast
     var lastTry=Date()
     @Published var linkError=""
-    @Published var autoKAP=prefs.bool(forKey:"autoKAP")
-    @Published var journalMessage=""
     func record(_ message:String){
         let text=ISO8601DateFormatter().string(from:Date())+" "+message
         try? atomic(Data(text.utf8),storage.appendingPathComponent("connection.txt"))
@@ -69,6 +67,12 @@ final class Dashboard:ObservableObject {
     var direct:Bool {lan && linked && Date().timeIntervalSince(authenticated)<150}
     func start(){
         guard valid else {error="Spusť instalační skript a vyber A nebo B.";return}
+        // Preserve the wire slot used by the MorseSync helper on older peers.
+        enabled.formIntersection(["3"])
+        paths=paths.filter{$0.key=="3" && $0.value==trainingExport.path}
+        prefs.set(Array(enabled),forKey:"enabled")
+        prefs.set(paths,forKey:"paths")
+        prefs.removeObject(forKey:"autoKAP")
         record("starting")
         configure()
         Timer.scheduledTimer(withTimeInterval:60,repeats:true){[weak self] _ in self?.refresh()}
@@ -97,7 +101,6 @@ final class Dashboard:ObservableObject {
         do {try link?.send(Envelope(sender:role,index:-1,date:Date(),payload:JSONEncoder().encode(own)).seal(key))}
         catch {authenticated = .distantPast}
     }
-    func ownAppsContain(_ id:String)->Bool { own?.apps.contains{$0.id==id} ?? false }
     func showRows(){
         guard let s=own,let p=remote else{return}
         let (a,b)=role=="A" ? (s,p):(p,s)
@@ -121,7 +124,7 @@ final class Dashboard:ObservableObject {
                     }
                 } else {
                     DispatchQueue.main.async {
-                        guard self.enabled.contains(String(v.index)) else{return}
+                        guard v.index == 3, self.paths["3"] == trainingExport.path, self.enabled.contains("3") else{return}
                         if let ack=v.receipt {
                             guard self.direct,ack.count==64 else{return}
                             self.sentLAN[v.index]=ack
@@ -146,19 +149,12 @@ final class Dashboard:ObservableObject {
                 if !fm.fileExists(atPath:preserved.path){try atomic(existing,preserved)}
             }
             try atomic(v.payload,mirror)
-            if i==0 && ext=="sqlite",let history=v.parents,history.count<=128 {
-                let revision=LogRevision(hash:hash,parents:history)
-                try atomic(JSONEncoder().encode(revision),pendingLog)
-            }
             if direct,let key,let reply=try? Envelope(sender:role,index:i,date:Date(),payload:Data(),receipt:hash).seal(key){
                 try? link?.send(reply)
             }
             prefs.set(v.date.timeIntervalSince1970,forKey:"received-\(i)")
             prefs.set(dest.path,forKey:"last-\(i)")
             incoming[i]="Přijato "+stamp(v.date)
-            if i==0 && autoKAP && v.parents != nil {
-                DispatchQueue.main.asyncAfter(deadline:.now()+1){[weak self] in self?.refresh()}
-            }
         } catch {status[i]=error.localizedDescription}
     }
     func refresh(){
@@ -174,7 +170,7 @@ final class Dashboard:ObservableObject {
         refreshFolders()
         let mirrorDock=dockEnabled
         let currentKey=key
-        let active=enabled, sources=paths, previous=sentLAN, journal=autoKAP
+        let active=enabled, sources=paths, previous=sentLAN
         queue.async {
             defer {DispatchQueue.main.async{self.busy=false}}
             do {
@@ -200,94 +196,44 @@ final class Dashboard:ObservableObject {
                 }
                 let k:SymmetricKey
                 if let resolvedKey {k=resolvedKey} else {throw Problem("Párovací klíč není dostupný. Zkontroluj iCloud Drive.")}
-                for i in profiles.indices where active.contains(String(i)){
-                    if !useLAN {
-                        let url=channel(other,i)
-                        if fm.fileExists(atPath:url.path),let packet=try? Data(contentsOf:url){self.accept(packet)}
-                    }
-                    guard let path=sources[String(i)] else {continue}
-                    do {
-                        let source=URL(fileURLWithPath:path)
-                        if !fm.fileExists(atPath:path) {
-                            DispatchQueue.main.async{self.status[i]="Čekám na "+source.lastPathComponent};continue
-                        }
-                        let data:Data
-                        var parents:[String]?
-                        if journal && i==0 {
-                            let next=try reconcile(source)
-                            data=next.0;parents=next.1.parents
-                            DispatchQueue.main.async{self.journalMessage=next.2}
-                        } else {data=try snapshotFile(source)}
-                        guard !data.isEmpty,data.count<=maxBytes else {throw Problem("Prázdný nebo příliš velký soubor")}
-                        let hash=digest(data)
-                        if useLAN && previous[i]==hash {continue}
-                        let sent="cloud-\(i)"+(parents==nil ? "":"-journal")
-                        if !useLAN && prefs.string(forKey:sent)==hash && fm.fileExists(atPath:channel(role,i).path){
-                            DispatchQueue.main.async{self.status[i]="Beze změny"};continue
-                        }
-                        let packet=try Envelope(sender:role,index:i,date:Date(),payload:data,ext:source.pathExtension,parents:parents).seal(k)
-                        DispatchQueue.main.async{
-                            guard self.enabled.contains(String(i)),self.paths[String(i)]==path else{return}
-                            if useLAN,self.direct,let link=self.link,(try? link.send(packet)) != nil {
-                                self.status[i]="Čekám na potvrzení";return
-                            }
-                            self.queue.async {
-                                do {try packet.write(to:channel(role,i),options:.atomic);prefs.set(hash,forKey:sent)
-                                    DispatchQueue.main.async{self.status[i]="Uloženo na iCloud"}
-                                }catch {DispatchQueue.main.async{self.status[i]="Chyba zápisu"}}
-                            }
-                        }
-                    }catch {DispatchQueue.main.async{self.status[i]=error.localizedDescription}}
+                let i=3
+                guard active.contains("3"), let path=sources["3"], path==trainingExport.path else{return}
+                if !useLAN {
+                    let url=channel(other,i)
+                    if fm.fileExists(atPath:url.path),let packet=try? Data(contentsOf:url){self.accept(packet)}
                 }
+                do {
+                    let source=URL(fileURLWithPath:path)
+                    if !fm.fileExists(atPath:path) {
+                        DispatchQueue.main.async{self.status[i]="Čekám na "+source.lastPathComponent};return
+                    }
+                    let data=try snapshotFile(source)
+                    guard !data.isEmpty,data.count<=maxBytes else {throw Problem("Prázdný nebo příliš velký soubor")}
+                    let hash=digest(data)
+                    if useLAN && previous[i]==hash {return}
+                    let sent="cloud-\(i)"
+                    if !useLAN && prefs.string(forKey:sent)==hash && fm.fileExists(atPath:channel(role,i).path){
+                        DispatchQueue.main.async{self.status[i]="Beze změny"};return
+                    }
+                    let packet=try Envelope(sender:role,index:i,date:Date(),payload:data,ext:source.pathExtension).seal(k)
+                    DispatchQueue.main.async{
+                        guard self.enabled.contains(String(i)),self.paths[String(i)]==path else{return}
+                        if useLAN,self.direct,let link=self.link,(try? link.send(packet)) != nil {
+                            self.status[i]="Čekám na potvrzení";return
+                        }
+                        self.queue.async {
+                            do {try packet.write(to:channel(role,i),options:.atomic);prefs.set(hash,forKey:sent)
+                                DispatchQueue.main.async{self.status[i]="Uloženo na iCloud"}
+                            }catch {DispatchQueue.main.async{self.status[i]="Chyba zápisu"}}
+                        }
+                    }
+                }catch {DispatchQueue.main.async{self.status[i]=error.localizedDescription}}
             } catch {DispatchQueue.main.async{self.error=error.localizedDescription}}
         }
     }
     func ignore(_ id:String){
         if !hidden.insert(id).inserted {hidden.remove(id)}
         prefs.set(Array(hidden),forKey:"ignored")
-    }
-    func prepareExport(_ i:Int){
-        guard i==2 || i==4 else{return}
-        let dir=home.appendingPathComponent("MacPairWatch-Export")
-        let path=dir.appendingPathComponent(i==2 ? "PoLo.qson":"MorseScope.wav")
-        do {
-            try fm.createDirectory(at:dir,withIntermediateDirectories:true)
-            guard !fm.fileExists(atPath:path.path) else {choose(i);return}
-            paths[String(i)]=path.path;prefs.set(paths,forKey:"paths")
-            status[i]="Čekám na export "+path.lastPathComponent
-            NSWorkspace.shared.open(dir)
-        }catch {self.error=error.localizedDescription}
-    }
-    func choose(_ i:Int){
-        let picker=NSOpenPanel()
-        picker.canChooseDirectories=false;picker.allowsMultipleSelection=false
-        let hints = [
-            "Vyber ověřený deník nebo export. Ověř v KAPLogu, že obsahuje tvoje spojení.",
-            "Vyber export ADIF, ne živý deník synchronizovaný přes iCloud.",
-            "Vyber export operace z PoLo.",
-            "Vyber vlastní export, pokud ho aplikace poskytuje. Interní postup se nepřenáší.",
-            "Vyber vlastní export. Interní nastavení aplikace se nepřenáší."
-        ]
-        picker.message=hints[i]
-        if i==0 {picker.directoryURL=((try? configuredLog()) ?? defaultLog).deletingLastPathComponent()}
-        if picker.runModal() == .OK,let url=picker.url{
-            guard !url.path.hasPrefix(cloud.path+"/"), !url.path.hasPrefix(storage.path+"/"),
-                  !["config.json","pair.key"].contains(url.lastPathComponent), !url.lastPathComponent.hasSuffix("-wal"), !url.lastPathComponent.hasSuffix("-shm") else {
-                error="Vyber datový soubor mimo interní složky, konfiguraci a pomocné soubory.";return
-            }
-            if i==0 {autoKAP=false;prefs.set(false,forKey:"autoKAP")}
-            sentLAN[i]=nil
-            paths[String(i)]=url.path;prefs.set(paths,forKey:"paths");status[i]="Vybráno"
-        }
-    }
-    func export(_ i:Int){
-        guard let source=prefs.string(forKey:"last-\(i)") else{return}
-        let dialog=NSSavePanel()
-        dialog.nameFieldStringValue=profiles[i]+" – kopie."+safeExtension(URL(fileURLWithPath:source).pathExtension)
-        if dialog.runModal() == .OK,let dest=dialog.url{
-            do {try fm.copyItem(at:URL(fileURLWithPath:source),to:dest);status[i]="Kopie uložena"}
-            catch {self.error=error.localizedDescription}
-        }
     }
 }
 struct Board:View {
@@ -303,7 +249,7 @@ struct Board:View {
             HStack{
                 Image(systemName:"arrow.left.arrow.right.circle.fill").font(.largeTitle).foregroundColor(.accentColor)
                 VStack(alignment:.leading,spacing:4){
-                    Text("MacPairWatch 2.4.0").font(.title2.bold())
+                    Text("MacPairWatch 2.4.1").font(.title2.bold())
                     Text(m.dates).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -313,12 +259,12 @@ struct Board:View {
             if !m.error.isEmpty || !m.linkError.isEmpty {Text(m.error.isEmpty ? m.linkError:m.error).foregroundStyle(.orange).lineLimit(2)}
             Picker("",selection:$m.tab){
                 Text("Aplikace").tag(0)
-                Text("Data aplikací").tag(1)
+                Text("Dock a baterie").tag(1)
                 Text("Složky").tag(4)
                 Text("MorseSync").tag(3)
                 Text("Ignorované (\(m.hidden.count))").tag(2)
             }.pickerStyle(.segmented).labelsHidden()
-            if m.tab==4 {FolderPanel(m:m)} else if m.tab==1 {dataPanel} else if m.tab==3 {MorsePanel(model:m)} else {versions}
+            if m.tab==4 {FolderPanel(m:m)} else if m.tab==1 {systemPanel} else if m.tab==3 {MorsePanel(model:m)} else {versions}
             Divider()
             HStack{
                 Toggle("Přednostně místní síť",isOn:$m.lan).onChange(of:m.lan){_ in m.configure();m.refresh()}
@@ -358,7 +304,7 @@ struct Board:View {
             Text("Pomlčka označuje chybějící aplikaci. Ignorování skryje řádek na tomto Macu a nemění přenos dat.").font(.caption).foregroundStyle(.secondary)
         }
     }
-    var dataPanel:some View {
+    var systemPanel:some View {
         VStack(alignment:.leading,spacing:10){
             HStack {
                 Text(m.batteryRunning ? "Baterie BT běží":"Baterie BT").bold()
@@ -371,52 +317,7 @@ struct Board:View {
                     .onChange(of:m.dockEnabled){on in prefs.set(on,forKey:"dockSync");m.refresh()}
                 if m.dockEnabled {Text(m.dockStatus).font(.caption)}
             }
-            HStack{
-                Toggle("KAPLog – po zavření převzít navazující verzi",isOn:Binding(get:{m.autoKAP},set:{ on in
-                    m.autoKAP=on;prefs.set(on,forKey:"autoKAP");m.sentLAN[0]=nil;m.journalMessage="";m.refresh()
-                })).disabled(m.paths["0"] != (try? configuredLog())?.path || !m.enabled.contains("0"))
-                Text(m.journalMessage).font(.caption).foregroundStyle(.secondary)
-            }
-            Text("Zapni na obou Macích. Vybraný soubor (do 25 MB) se odesílá při změně. Bez souboru pouze přijímáš. Automatické převzetí KAPLogu vyžaduje stejnou výchozí kopii. Při konfliktu se nepřepisuje.").foregroundStyle(.secondary)
-            ScrollView {
-                VStack(spacing:10){
-                    ForEach(profiles.indices,id:\.self){ i in
-                        if i==3 && m.paths["3"]==trainingExport.path {
-                            Button("Trénink MorseMania a MorseScope → MorseSync"){m.tab=3}
-                        } else {profile(i)}
-                    }
-                }
-            }
-            Text("Přímý přenos vyžaduje první spárování přes stejný soukromý iCloud Drive. Při ztrátě spojení se použije iCloud.").font(.caption).foregroundStyle(.secondary)
-        }
-    }
-    func profile(_ i:Int)->some View {
-        let k=String(i)
-        let received=prefs.double(forKey:"received-\(i)")
-        return HStack{
-            Toggle("",isOn:Binding(get:{m.enabled.contains(k)},set:{on in
-                if on {m.sentLAN[i]=nil;m.enabled.insert(k)} else {m.enabled.remove(k)}
-                prefs.set(Array(m.enabled),forKey:"enabled");m.refresh()
-            })).toggleStyle(.switch).labelsHidden()
-            VStack(alignment:.leading,spacing:5){
-                Text(i==4 ? "MorseScope · zvuk" : profiles[i]).bold()
-                Text(m.paths[k] ?? "Pouze příjem").font(.caption).lineLimit(1).truncationMode(.middle).help(m.paths[k] ?? "")
-                Text((m.enabled.contains(k) ? m.status[i] ?? "Čekám":"Vypnuto")+"   ·   "+(m.incoming[i] ?? (received>0 ? stamp(Date(timeIntervalSince1970:received)):"Bez přijaté kopie"))).font(.caption).foregroundStyle(.secondary)
-            }
             Spacer()
-            if i==1 {
-                Button("Návod"){NSWorkspace.shared.open(URL(fileURLWithPath:"/Applications/RUMlogNG.app/Contents/Resources/RUMlogNG.help/Contents/Resources/en.lproj/pages/SYNC.html"))}
-            }
-            if i==2 && !m.ownAppsContain("com.ham2k.polo.prod"){
-                Button("App Store"){NSWorkspace.shared.open(URL(string:"macappstore://apps.apple.com/app/id6478713938")!)}
-            }
-            if (i==2 || i==4) && m.paths[k]==nil {
-                Button("Připravit export"){m.prepareExport(i)}
-            }
-            Button("Vybrat…"){m.choose(i)}
-            Button("Odpojit"){if i==0 {m.autoKAP=false;prefs.set(false,forKey:"autoKAP")};m.paths.removeValue(forKey:k);prefs.set(m.paths,forKey:"paths");m.status[i]=nil}.disabled(m.paths[k]==nil)
-            Button("Uložit kopii…"){m.export(i)}.disabled(received==0)
-            Button(action:{NSWorkspace.shared.open(inbox(i))}){Image(systemName:"folder")}.disabled(received==0)
-        }.padding(12).background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:10))
+        }.frame(maxWidth:.infinity,alignment:.leading)
     }
 }

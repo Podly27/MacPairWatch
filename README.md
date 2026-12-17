@@ -1,4 +1,4 @@
-# MacPairWatch 2.4.0
+# MacPairWatch 2.4.1
 
 Monitor aplikací a přenos vybraných dat mezi dvěma Macy s macOS 13 nebo novějším. Oba Macy potřebují při prvním spuštění stejný soukromý iCloud Drive. Názvy se přebírají z LocalHostName. Aktualizace zachová písmena A a B nezávisle na jménu i typu procesoru.
 
@@ -17,15 +17,7 @@ Na prvním Macu zadejte A a na druhém B. Stejná písmena by vedla k přepisov�
 
 Klikněte na ⇄ v horní liště. Přehled se aktualizuje jednou za minutu, při otevření okna nebo tlačítkem Synchronizovat. Prohledává /Applications a ~/Applications do hloubky jedné podsložky. Symlinky započítá jen jednou, rozpoznává WrappedBundle. Ignorovat skryje aplikaci na tomto Macu, karta Ignorované ji vrátí. Ignorování neovlivní přenos dat ani inventuru. Monitor neinstaluje aktualizace jiných aplikací.
 
-Na kartě Data aplikací zapněte požadovaný profil na obou Macích. Vybrat umožní odesílat jeden datový soubor do 25 MB na profil. Bez zdroje profil jen přijímá. Vybírejte pouze soubory určené ke sdílení. Při změně se vytvoří nová kopie. SQLite se čte přes zálohovací rozhraní včetně potvrzených transakcí ve WAL. Šifrované či vícesouborové databáze vyžadují export z původní aplikace. Odpojit odpojí zdroj. Vypnutí zastaví nové přenosy profilu, již přenesené kopie zůstanou.
-
-Příchozí soubory jsou v ~/Library/Application Support/MacPairWatch/Příchozí. Každý profil má poslední kopii z druhého Macu a historii podle SHA-256 bez automatického mazání. Složka se otevře ikonou vedle profilu. Při obousměrném provozu jsou originály oddělené. Monitor neslučuje jednotlivá QSO. Automatické převzetí podporují volitelný režim pro KAPLog a samostatný pomocník MorseSync. Importujte jen ověřené kopie a zálohujte originál.
-
-## KAPLog
-
-Automatické převzetí je volitelné. Na každém Macu vyberte místní soubor SQLite nastavený v KAPLogu. Názvy se mohou lišit, například logbook.sqlite a logbook2.sqlite. Začněte ze stejné ověřené kopie a zaškrtněte přebírání po zavření. Monitor při každé kontrole ověřuje cestu podle logBookDbPath v ~/Library/Application Support/KAPlog/config.json. Pokud se cesta změní, vyberte soubor znovu a ověřte společnou historii. Nezapínejte současnou synchronizaci stejné databáze v jiném nástroji. Před střídáním Maců ukončete KAPLog, nechte běžet oba monitory a počkejte na zprávu „Deníky se shodují“. „Přijetí potvrzeno“ znamená uložení přeneseného souboru, nikoli jeho převzetí živou aplikací.
-
-Automaticky se přebírá celý ověřený soubor pouze při navazující historii, stejném schématu a zavřeném deníku bez pomocných souborů SQLite. Před výměnou se zálohuje místní soubor v ~/Library/Application Support/MacPairWatch/KAPLog/Zálohy. Při souběžných úpravách se nic neslučuje. Místní kopii najdete v zálohách a druhou v Příchozí/KAPLog. Historie navazujících revizí má limit 128 změn. I změna metadat SQLite může být vyhodnocena jako rozdíl. Při konfliktu obě kopie porovnejte v KAPLogu mimo aktivní deník.
+Od verze 2.4.1 se již nepřenášejí deníky, exporty PoLo ani nahrávky WAV. Aktualizace odpojí jejich profily na tomto Macu a ponechá původní soubory i zálohy. Aktualizujte oba Macy. Trénink obou aplikací se spravuje v MorseSync.
 
 ## Instalace na druhém Macu
 
@@ -37,13 +29,13 @@ Instalační archiv se předává přes iCloud Drive. Datová příloha a údaje
 
 ## Dock
 
-V části Data aplikací můžete na obou Macích zapnout synchronizaci připnutých aplikací. Mac A poskytuje pořadí přes šifrovaný soubor Dock-A.mpw v iCloud Drive. Mac B kontroluje seznam při obnově inventury. Před změnou ukládá kopii položky persistent-apps do ~/Library/Application Support/MacPairWatch/Dock/Zalohy. Nastavení se týká levé části Docku. Úpravy pořadí provádějte na Macu A. Pokud aplikace chybí, zobrazí se její název a převzetí počká na další kontrolu.
+V části Dock a baterie můžete na obou Macích zapnout synchronizaci připnutých aplikací. Mac A poskytuje pořadí přes šifrovaný soubor Dock-A.mpw v iCloud Drive. Mac B kontroluje seznam při obnově inventury. Před změnou ukládá kopii položky persistent-apps do ~/Library/Application Support/MacPairWatch/Dock/Zalohy. Nastavení se týká levé části Docku. Úpravy pořadí provádějte na Macu A. Pokud aplikace chybí, zobrazí se její název a převzetí počká na další kontrolu.
 
 U známých verzí MacDown 0.7.2 a EseeCloud 4.9.2 uvádí sloupec Instalace důvod omezení na obou stranách. Ignorované aplikace najdete na kartě Ignorované.
 
 ## MorseSync
 
-Na kartě **MorseSync** vidíte běh místního pomocníka, stav tréninku a poslední revizi každé aplikace. Tlačítka **Zálohy** otevírají místní kopie pro danou aplikaci. **Zkontrolovat přenos** obnoví zobrazení a vyžádá přenos aktuálního exportu. Přepínač společně řídí přenos tréninku MorseMania a MorseScope. WAV zůstává samostatně na kartě Data aplikací.
+Na kartě **MorseSync** vidíte běh místního pomocníka, stav tréninku a poslední revizi každé aplikace. Tlačítka **Zálohy** otevírají místní kopie pro danou aplikaci. **Zkontrolovat přenos** obnoví zobrazení a vyžádá přenos aktuálního exportu. Přepínač společně řídí přenos tréninku MorseMania a MorseScope.
 
 Pokud už pomocník běží a používá soubor `~/MacPairWatch-Export/Trenink-Auto.json`, stačí aktualizovat MacPairWatch. Instalátor monitoru zachová samostatného pomocníka a jeho oprávnění.
 
@@ -64,10 +56,6 @@ Po zavření aplikace pomocník kontroluje postup po 15 sekundách. Před stří
 
 Vypnutí přenosu ponechá místní zpracování již přijatých verzí aktivní. Pomocník běží samostatně i po ukončení monitoru. Pro zastavení do příštího přihlášení spusťte `launchctl bootout "gui/$UID/local.macpairwatch.morsesync"`. Pro trvalé odinstalování poté přesuňte do koše `~/Library/LaunchAgents/local.macpairwatch.morsesync.plist` a `~/Applications/MorseSync.app`.
 
-## Další aplikace
-
-U PoLo a MorseScope lze tlačítkem Připravit export sledovat soubor ~/MacPairWatch-Export/PoLo.qson nebo ~/MacPairWatch-Export/MorseScope.wav. Export i následný import provádí uživatel v dané aplikaci. Před dalším exportem počkejte na potvrzení předchozího. iCloud drží poslední přenesenou verzi v každém směru, nikoli frontu všech operací. Pokud používáte iCloud deník RUMlogNG, nepřenášejte jeho interní databázi, jen případné samostatné exporty.
-
 ## Připojení a soukromí
 
 Povolte na obou počítačích přístup k místní síti. Při zapnuté předvolbě se Macy hledají přes Multipeer Connectivity a Bonjour. Po přijetí platné šifrované inventury se použije přímý přenos. Při nedostupnosti spojení nebo po vypršení platnosti poslední zprávy (150 sekund) se použijí soubory na iCloud Drivu. Online připojení k internetu po spárování není podmínkou přímého spojení. Přijetí souboru druhým Macem se potvrzuje u přímé cesty. U iCloudu lze potvrdit pouze místní zápis do synchronizované složky.
@@ -80,8 +68,6 @@ V souboru ~/Library/Application Support/MacPairWatch/connection.txt je poslední
 
 Pokud není lokální klíč dostupný, aplikace zkusí obě jména a vyžádá stažení. Stav discovering znamená hledání partnera. Při neúspěchu se automatické hledání obnovuje. Klíče nevkládejte do hlášení chyb ani do Git repozitáře.
 
-Pro PoLo lze přenášet také exporty s příponou .qson. Na druhém Macu uložte kopii a importujte ji až po ověření dat. Neodesílejte interní soubory současně s jinou synchronizační službou pro tutéž databázi.
-
 ## Odinstalace
 
 ```sh
@@ -89,13 +75,6 @@ launchctl bootout "gui/$UID/local.macpairwatch.monitor"
 ```
 
 Poté přesuňte do koše ~/Library/LaunchAgents/local.macpairwatch.monitor.plist a ~/Applications/MacPairWatch.app. Před případným odstraněním dat ze složek aplikace zálohujte přijaté soubory a párovací klíč.
-
-## Izolovaný test přenosů
-
-Spusťte `./Tests/roundtrip.sh` se zavřeným KAPLogem. Skript vytvoří dva dočasné adresáře, samostatný klíč a zkušební SQLite databázi. Volitelný argument je cesta k prázdnému deníku bez pomocných SQLite souborů. Test pracuje jen s kopií a před vložením testovacích řádků ověřuje, že je prázdná.
-
-Test pokrývá přijetí změn v obou směrech, shodu po přenosu, zachování souběžných úprav a přenos zkušebních bajtů s příponou QSON. Místo sítě používá šifrované zprávy v dočasné složce. Neověřuje živé síťové spojení ani import do PoLo. Po ukončení dočasné soubory odstraní.
-
 
 ### Test tréninku
 
@@ -112,7 +91,7 @@ Test pracuje se dvěma dočasnými profily. Ověřuje opačné počáteční sm�
 
 Od verze 2.3.2 kontroluje tlačítko Aktualizace nejnovější stabilní vydání na GitHubu. Pro Apple Silicon používá soubory MacPairWatch-arm64.zip a MacPairWatch-arm64.zip.sig. Před instalací se ověří podpis Ed25519, identita aplikace, verze a vestavěný test. Předchozí aplikaci najdete v ~/Library/Application Support/MacPairWatch/Updates.
 
-Na kartě Data aplikací můžete spustit již instalovanou aplikaci Baterie BT a nastavit její spuštění po přihlášení pomocí MacPairWatch. Tlačítko Zpřístupnění otevře systémová oprávnění.
+Na kartě Dock a baterie můžete spustit již instalovanou aplikaci Baterie BT a nastavit její spuštění po přihlášení pomocí MacPairWatch. Tlačítko Zpřístupnění otevře systémová oprávnění.
 
 ## Složky a Dock ve verzi 2.4.0
 
