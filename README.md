@@ -1,4 +1,4 @@
-# MacPairWatch 2.2.0
+# MacPairWatch 2.3.0
 
 Monitor aplikací a přenos vybraných dat mezi dvěma Macy s macOS 13 nebo novějším. Oba Macy potřebují při prvním spuštění stejný soukromý iCloud Drive. Názvy se přebírají z LocalHostName. Aktualizace zachová písmena A a B nezávisle na jménu i typu procesoru.
 
@@ -26,6 +26,14 @@ Příchozí soubory jsou v ~/Library/Application Support/MacPairWatch/Příchoz�
 Automatické převzetí je volitelné. Na každém Macu vyberte místní soubor SQLite nastavený v KAPLogu. Názvy se mohou lišit, například logbook.sqlite a logbook2.sqlite. Začněte ze stejné ověřené kopie a zaškrtněte přebírání po zavření. Monitor při každé kontrole ověřuje cestu podle logBookDbPath v ~/Library/Application Support/KAPlog/config.json. Pokud se cesta změní, vyberte soubor znovu a ověřte společnou historii. Nezapínejte současnou synchronizaci stejné databáze v jiném nástroji. Před střídáním Maců ukončete KAPLog, nechte běžet oba monitory a počkejte na zprávu „Deníky se shodují“. „Přijetí potvrzeno“ znamená uložení přeneseného souboru, nikoli jeho převzetí živou aplikací.
 
 Automaticky se přebírá celý ověřený soubor pouze při navazující historii, stejném schématu a zavřeném deníku bez pomocných souborů SQLite. Před výměnou se zálohuje místní soubor v ~/Library/Application Support/MacPairWatch/KAPLog/Zálohy. Při souběžných úpravách se nic neslučuje. Místní kopii najdete v zálohách a druhou v Příchozí/KAPLog. Historie navazujících revizí má limit 128 změn. I změna metadat SQLite může být vyhodnocena jako rozdíl. Při konfliktu obě kopie porovnejte v KAPLogu mimo aktivní deník.
+
+## Instalace na druhém Macu
+
+Na kartě Aplikace se u aplikace dostupné jen na místním Macu zobrazí **Nainstalovat na druhém počítači**. Oba Macy potřebují MacPairWatch 2.3.0. Odesílatel může přiložit jeden datový export do 25 MB. Před odesláním monitor zkontroluje podpis aplikace a její přijetí Gatekeeperem.
+
+Na druhém Macu zvolte **Přijaté instalace** a potvrďte zobrazené jméno a verzi. Monitor ověří párovací klíč, kontrolní součet archivu, identitu a podpis aplikace. Novou aplikaci umístí do `~/Applications`. Přiložený export uloží do `~/Library/Application Support/MacPairWatch/Příchozí/Instalace` k ručnímu importu. Zapnuté synchronizační profily fungují dál samostatně.
+
+Instalační archiv se předává přes iCloud Drive. Datová příloha a údaje o nabídce jsou navíc zašifrované párovacím klíčem. Obě zařízení musí mít dost místa pro archiv a rozbalení. Po úspěšné instalaci monitor nabídku ze sdílené složky odebere. Tato funkce je určena pro samostatné aplikace. Produkty vyžadující systémové rozšíření nebo zvláštní licenci instalujte postupem jejich vydavatele.
 
 ## MorseSync
 

@@ -51,4 +51,4 @@ for attempt in 1 2 3 4; do
  if launchctl print "gui/$UID/$label" >/dev/null 2>&1; then break; fi
 done
 launchctl print "gui/$UID/$label" >/dev/null
-echo "MacPairWatch 2.2.0 · $(scutil --get LocalHostName) ($role)"
+echo "MacPairWatch 2.3.0 · $(scutil --get LocalHostName) ($role)"

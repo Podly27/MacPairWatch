@@ -18,6 +18,8 @@ func channel(_ side:String,_ i:Int)->URL {cloud.appendingPathComponent("Data-\(s
 func inbox(_ i:Int)->URL {storage.appendingPathComponent("Příchozí/"+profiles[i])}
 func stamp(_ d:Date)->String {DateFormatter.localizedString(from:d,dateStyle:.short,timeStyle:.short)}
 final class Dashboard:ObservableObject {
+    @Published var transferMessage=""
+    @Published var transferBusy=false
     @Published var trainingActive=false
     @Published var trainingReport=""
     @Published var trainingBackups=[String:Int]()
@@ -281,7 +283,7 @@ struct Board:View {
             HStack{
                 Image(systemName:"arrow.left.arrow.right.circle.fill").font(.largeTitle).foregroundColor(.accentColor)
                 VStack(alignment:.leading,spacing:4){
-                    Text("MacPairWatch 2.2.0").font(.title2.bold())
+                    Text("MacPairWatch 2.3.0").font(.title2.bold())
                     Text(m.dates).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -312,14 +314,19 @@ struct Board:View {
                 TextField("Hledat aplikaci",text:$m.query).textFieldStyle(.roundedBorder).frame(width:250)
                 if m.tab==0 {Toggle("Včetně shodných",isOn:$m.all)}
                 Spacer()
+                Button("Přijaté instalace"){m.receiveInstallation()}.disabled(m.transferBusy)
                 Text("\(filtered.count) položek").foregroundStyle(.secondary)
             }
+            if !m.transferMessage.isEmpty {Text(m.transferMessage).font(.caption)}
             Table(filtered){
                 TableColumn("Aplikace"){r in
                     HStack {Image(systemName:r.differs ? "exclamationmark.circle":"checkmark.circle").foregroundColor(r.differs ? .orange:.green);Text(r.name)}
                 }.width(min:190)
                 TableColumn(m.names.0,value:\.a).width(min:155)
                 TableColumn(m.names.1,value:\.b).width(min:155)
+                TableColumn("Instalace"){r in
+                    if (role=="A" ? r.b : r.a)=="—" {Button("Nainstalovat na druhém počítači"){m.offerInstallation(r)}.buttonStyle(.borderless).disabled(m.transferBusy)}
+                }.width(210)
                 TableColumn("Sledování"){r in
                     Button(m.tab==2 ? "Obnovit":"Ignorovat"){m.ignore(r.id)}.buttonStyle(.borderless)
                 }.width(90)
